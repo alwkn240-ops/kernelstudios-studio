@@ -1,0 +1,19 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "kernelstudios-api",
+  "main": "./worker/api.ts",
+  "compatibility_date": "2026-12-08",
+  "workers_dev": true,
+  "preview_urls": false,
+  "secrets": {
+    "required": ["ADMIN_BTC_DIGEST", "ADMIN_SECOND_DIGEST"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "kernelstudios",
+      "database_id": "567da0ff-4f82-4e45-9da2-520f1c3719a2",
+      "migrations_dir": "drizzle"
+    }
+  ]
+}
