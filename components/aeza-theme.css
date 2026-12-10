@@ -15,7 +15,6 @@
 .aeza-sidebar nav button.active,.aeza-sidebar nav button:hover,.aeza-sidebar-bottom>button:hover{background:#1b1b1b}
 .aeza-sidebar nav button.active{font-weight:600}
 .aeza-sidebar nav button.active svg{color:#eee}
-.aeza-sidebar nav button:disabled{opacity:.5;cursor:not-allowed}.aeza-sidebar nav button:disabled:hover{background:none}
 .aeza-sidebar-bottom{margin-top:auto;display:grid;gap:1px}
 .aeza-sidebar-bottom .aeza-add{background:#1b1b1b;font-weight:600;padding:12px;min-height:48px;margin-bottom:10px}
 .aeza-add svg:first-of-type{margin-left:auto;width:15px}.aeza-standard{color:#9e9e9e;font-size:12px;text-decoration:none;padding:8px 12px}.aeza-standard:hover{color:#fff}
@@ -34,10 +33,12 @@
 .workspace.aeza-theme .workpanel .pill{background:#252525;border-color:#383838;color:#ddd}
 .workspace.aeza-theme .workpanel .stages .done{border-color:#c438ac;color:#fff}
 .workspace.aeza-theme .workfooter{border:0;color:#666;padding:2px 16px 22px}
-.aeza-notice{position:relative;display:flex;gap:15px;align-items:flex-start;margin:36px 16px 30px;padding:18px 20px 18px;background:linear-gradient(125deg,#2c112a,#160b14 70%);border-radius:16px;color:#fff;min-height:138px}
+.aeza-notice{position:relative;display:flex;gap:15px;align-items:flex-start;margin:36px 16px 30px;padding:18px 20px 18px;background:linear-gradient(125deg,#2c112a,#160b14 70%);border-radius:16px;color:#fff;min-height:138px;overflow:hidden;transition:background .28s ease,box-shadow .28s ease,transform .28s ease}
+.aeza-notice:before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle 260px at var(--notice-x,50%) var(--notice-y,50%),#d44db42e,transparent 90%);opacity:0;transition:opacity .25s ease}
+.aeza-notice:hover:before{opacity:1}.aeza-notice:hover{background:linear-gradient(125deg,#3a1838,#1a0c16 70%);box-shadow:0 12px 42px #9d246b26;transform:translateY(-2px)}
+.aeza-notice>div,.aeza-notice>svg{position:relative;z-index:1}
 .aeza-notice>svg{color:#cb48ad;flex:none;margin-top:3px}.aeza-notice strong{font-size:16px;font-weight:700}.aeza-notice p{margin:8px 0 9px!important;color:#ded2d9!important;font-size:15px!important}
 .aeza-notice button:not(.aeza-notice-close){background:#fff;color:#111;border:0;padding:10px 17px;font-weight:600;border-radius:11px}
-.aeza-notice .aeza-notice-close{margin-left:auto;padding:0;border:0;background:transparent;color:#ddd;font-size:28px;line-height:1}
 .aeza-home{width:100%}.aeza-headline{padding:30px 0 28px}.aeza-headline>span{display:block;color:#595959;font-size:58px;letter-spacing:-.07em;font-weight:900;font-style:italic;line-height:.9}.workspace.aeza-theme .aeza-headline h1{font-size:24px;font-weight:800;letter-spacing:-.04em;margin:6px 0 0}
 .aeza-table-wrap{width:100%;overflow-x:auto}.aeza-table{border-collapse:collapse;width:100%;min-width:750px;text-align:left;font-size:15px}.aeza-table th{color:#777;font-size:15px;font-weight:500;padding:14px 12px;border-bottom:1px solid #303030;white-space:nowrap}
 .aeza-table td{border-bottom:1px solid #252525;padding:14px 12px;color:#bbb}.aeza-table td:first-child{color:#fff}.aeza-table td strong{font-weight:600}.aeza-table tbody tr{cursor:pointer}.aeza-table tbody tr:hover,.aeza-table tbody tr:focus-visible{background:#1f1f1f;outline:none}
@@ -65,3 +66,54 @@
 @media(max-width:1000px){.aeza-promo-grid{grid-template-columns:1fr 1fr}.aeza-theme .aeza-sidebar{padding:14px 9px}.workspace.aeza-theme{grid-template-columns:225px minmax(0,1fr)}}
 @media(max-width:750px){.workspace.aeza-theme{grid-template-columns:minmax(0,1fr)}.aeza-theme .aeza-sidebar{position:relative;height:auto;padding:12px}.aeza-sidebar nav{display:flex!important;overflow:auto;gap:6px}.aeza-sidebar nav button{width:auto;white-space:nowrap;gap:8px;min-height:41px;font-size:14px}.aeza-sidebar-bottom{display:none}.aeza-identity{display:flex;border-radius:12px}.aeza-user,.aeza-money{width:50%!important}.aeza-user{border-bottom:0!important;border-right:1px solid #333!important}.aeza-money b{font-size:17px}.aeza-notice{margin:10px 12px 20px}.workspace.aeza-theme .workpanel>article{width:calc(100% - 24px);margin:0 12px 15px;padding:22px}.aeza-promo-grid{grid-template-columns:1fr 1fr}}
 @media(max-width:540px){.aeza-promo-grid,.aeza-task-grid{grid-template-columns:1fr}.aeza-notice{padding:14px;min-height:unset}.aeza-headline>span{font-size:42px}.aeza-home{min-width:0}.aeza-identity .aeza-money span{display:none}.shell.aeza-auth{padding:16px}.aeza-auth .left{min-height:calc(100svh - 32px)}.aeza-auth .auth{padding:24px}.aeza-auth .auth h1{font-size:34px}}
+/* Every content tab uses the same dark panel language, not the original dashboard cards. */
+.workspace.aeza-theme .wallet-page,.workspace.aeza-theme .admin-home{max-width:none;margin:0}
+.workspace.aeza-theme .wallet-heading>small{color:#bb6aaa}.workspace.aeza-theme .wallet-heading h1{font-size:38px;margin:5px 0 10px}
+.workspace.aeza-theme .wallet-heading p{color:#888}.workspace.aeza-theme .wallet-board{background:#1f1f1f;border:0;border-radius:20px;box-shadow:none}
+.workspace.aeza-theme .wallet-overview{padding:32px 35px;min-height:175px}.workspace.aeza-theme .wallet-overview>div strong{font-size:48px;font-weight:700}
+.workspace.aeza-theme .wallet-tabs{border-color:#333;padding:12px 30px}.workspace.aeza-theme .wallet-tabs button[aria-pressed=true]{background:#333}
+.workspace.aeza-theme .wallet-ledger,.workspace.aeza-theme .wallet-action{padding:28px 35px}
+.workspace.aeza-theme .wallet-transaction{border-color:#333}.workspace.aeza-theme .wallet-transaction>b.positive{color:#81d387}
+.workspace.aeza-theme .workpanel>article>.heading h1,.workspace.aeza-theme .workpanel>article>h1{font-size:34px;letter-spacing:-.04em}
+.workspace.aeza-theme .workpanel .ledger{background:#1d1d1d;border-radius:16px;padding:12px 20px}
+.workspace.aeza-theme .workpanel .fileitem{border-color:#303030}.workspace.aeza-theme .workpanel .detail .card{padding:25px}
+.workspace.aeza-theme .workpanel .detail .card h2{font-size:20px}.workspace.aeza-theme .workpanel .messages{max-height:440px;overflow:auto}
+.workspace.aeza-theme .workpanel .tools{gap:12px}.workspace.aeza-theme .workpanel .historyhead{color:#777;border-color:#303030}
+.aeza-orders>h1{margin:0 0 5px!important}.aeza-orders>p{margin:0 0 32px;color:#888}
+.aeza-orders-tools{display:flex;gap:12px;align-items:center;margin-bottom:20px}.aeza-orders-tools label{display:flex;align-items:center;gap:9px;flex:1;background:#222;border-radius:12px;padding:0 13px;color:#888}
+.aeza-orders-tools label input{flex:1;background:transparent!important;border:0!important;min-height:47px;min-width:0;outline:none}
+.aeza-orders-tools select{max-width:230px;height:47px;border-radius:12px!important}.aeza-orders .aeza-table-wrap{background:#1b1b1b;border:1px solid #292929;border-radius:16px;padding:15px}
+.aeza-referral>h1{font-size:clamp(32px,4vw,54px)!important;margin:0 0 26px!important}.aeza-referral-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.aeza-referral-grid section{background:#202020;border-radius:18px;padding:28px;min-height:270px;display:flex;flex-direction:column}
+.aeza-referral-grid strong{font-size:19px}.aeza-referral-grid p{max-width:420px;color:#888;margin-top:20px}.aeza-referral-grid span{margin-top:auto;color:#777;font-size:14px}
+/* Owner's help has an article rail, readable content and a compact table of contents. */
+.aeza-wiki{display:grid;grid-template-columns:220px minmax(0,1fr) 160px;gap:32px;min-height:70svh}
+.aeza-wiki-nav{border-right:1px solid #303030;padding:0 18px 0 0;display:flex;flex-direction:column;align-items:stretch;gap:4px}
+.aeza-wiki-brand{display:flex;align-items:center;gap:5px;font-size:15px;font-weight:700;margin-bottom:25px;white-space:nowrap}.aeza-wiki-brand b{color:#fff;margin-left:4px}
+.aeza-wiki-nav>small,.aeza-wiki-toc>small{font-size:12px;color:#777;letter-spacing:.04em;margin:15px 0 7px}
+.aeza-wiki-nav button{border:0;border-radius:9px;background:none;text-align:left;padding:11px;font-size:13px;color:#aaa}
+.aeza-wiki-nav button.active,.aeza-wiki-nav button:hover{background:#2a2a2a;color:#fff}
+.aeza-wiki-search{display:flex;align-items:center;gap:7px;background:#202020;border:1px solid #303030;border-radius:10px;padding:0 10px}
+.aeza-wiki-search input{min-width:0;width:100%;border:0!important;background:transparent!important;padding:9px 0;color:#fff;font-size:13px}
+.aeza-wiki-article{min-width:0;padding:30px 0}.aeza-wiki-article>small{color:#888;font-size:11px}.workspace.aeza-theme .aeza-wiki-article h1{font-size:33px;margin:12px 0!important}
+.aeza-wiki-article h2{font-size:26px!important;margin:34px 0 15px!important}.aeza-wiki-article p,.aeza-wiki-article li{font-size:15px!important;line-height:1.8;color:#c6c6c6!important}
+.aeza-wiki-article ol{padding-left:22px}.aeza-wiki-article li{padding-bottom:12px}
+.aeza-wiki-tip{display:flex;align-items:flex-start;gap:10px;padding:15px;background:#202020;border:1px solid #343434;border-radius:10px;margin:28px 0;color:#aaa;font-size:13px}.aeza-wiki-tip svg{flex:none;color:#8e8fff}
+.aeza-wiki-example{border:1px solid #383838;background:#161616;border-radius:12px;overflow:hidden;margin:22px 0}.aeza-wiki-example small{display:block;padding:10px 16px;border-bottom:1px solid #333;color:#aaa}
+.aeza-wiki-example pre{white-space:pre-wrap;overflow-wrap:anywhere;padding:16px;margin:0;color:#ddd;font:13px/1.7 monospace}
+.aeza-wiki-links{display:grid;grid-template-columns:1fr 1fr;gap:9px}.aeza-wiki-links button{text-align:left;background:#222;padding:15px;border:1px solid #333}
+.aeza-wiki-toc{display:flex;align-self:start;position:sticky;top:25px;flex-direction:column;gap:12px;padding-left:14px;border-left:1px solid #666}.aeza-wiki-toc a{color:#aaa;text-decoration:none;font-size:12px}.aeza-wiki-toc a:hover{color:white}
+/* The profile becomes a right-side drawer, matching the panel treatment of Aeza. */
+.workspace.aeza-theme .profileoverlay{display:flex;align-items:stretch;justify-content:flex-end;background:#000b;backdrop-filter:blur(3px);padding:18px}
+.workspace.aeza-theme .profilebox{height:100%;width:min(470px,100%);max-width:none;border:1px solid #303030;background:#141414;border-radius:22px;padding:26px;overflow:auto;box-shadow:-20px 0 65px #0009}
+.workspace.aeza-theme .profilebox h2{font-size:22px}.workspace.aeza-theme .profilebox label{color:#aaa;font-size:13px}
+.workspace.aeza-theme .profilebox input{width:100%;margin-top:8px;padding:13px;border:1px solid #393939;border-radius:12px;background:#242424;color:#fff}
+.workspace.aeza-theme .profilebox .avatar{width:66px;height:66px;border-radius:15px;font-size:22px}
+.workspace.aeza-theme .profilebox button[type=submit]{background:#f4f4f4;color:#111;border:0}
+@media(max-width:1250px){.aeza-wiki{grid-template-columns:180px minmax(0,1fr);gap:20px}.aeza-wiki-toc{display:none}}
+@media(max-width:900px){.aeza-wiki{display:block}.aeza-wiki-nav{border:0;border-bottom:1px solid #303030;padding:0 0 20px}.aeza-wiki-brand{margin-bottom:10px}.aeza-wiki-article{padding-top:20px}}
+@media(max-width:650px){.aeza-orders-tools{flex-direction:column;align-items:stretch}.aeza-orders-tools select{max-width:none}.aeza-referral-grid,.aeza-wiki-links{grid-template-columns:1fr}.workspace.aeza-theme .profileoverlay{padding:0}.workspace.aeza-theme .profilebox{border-radius:0}}
+@media(prefers-reduced-motion:reduce){.aeza-notice,.aeza-notice:before{transition:none}.aeza-notice:hover{transform:none}}
+.aeza-error{min-height:100svh;display:flex;flex-direction:column;justify-content:center;align-items:center;background:#000;text-align:center;padding:24px}
+.aeza-error h1{color:#393939;font-size:clamp(38px,6vw,76px);font-style:italic;font-weight:800;margin:0 0 10px;letter-spacing:-.05em}
+.aeza-error a{color:#f5f5f5;text-decoration:none;font-size:20px}.aeza-error a:hover{text-decoration:underline}
