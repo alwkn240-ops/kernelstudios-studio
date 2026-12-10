@@ -1,6 +1,7 @@
 # KernelStudios.cc
 
-Рабочая публикация студии: [studio.sonicwave.fun](https://studio.sonicwave.fun/).
+Временный адрес студии: [kernelstudios-studio.kernelstudioscc.workers.dev](https://kernelstudios-studio.kernelstudioscc.workers.dev/).
+Адрес `studio.sonicwave.fun` уже указан в GitHub Pages, но ожидает DNS-записи Jino.
 Сборка статического интерфейса для GitHub Pages и отдельного API Cloudflare Workers/D1
 описана в [DEPLOY-RU.md](DEPLOY-RU.md). Исходная Vinext-структура ниже сохранена
 для совместимости с исходным проектом.

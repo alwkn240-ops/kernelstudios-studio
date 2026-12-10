@@ -1,6 +1,11 @@
 import { POST } from "../app/api/studio/route";
 
-const allowedOrigins = new Set(["https://studio.sonicwave.fun", "http://localhost:5174", "http://127.0.0.1:5174"]);
+const allowedOrigins = new Set([
+  "https://studio.sonicwave.fun",
+  "https://kernelstudios-studio.kernelstudioscc.workers.dev",
+  "http://localhost:5174",
+  "http://127.0.0.1:5174",
+]);
 
 export default {
   async fetch(request: Request): Promise<Response> {

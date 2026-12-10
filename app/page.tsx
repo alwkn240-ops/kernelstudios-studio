@@ -1,8 +1,10 @@
 'use client';
-import {Search,Plus,PanelsTopLeft,FolderOpen,Receipt,Files,MessageSquare,PanelLeftClose,PanelLeftOpen,Command,Package,ChevronRight} from 'lucide-react';
+import {Search,Plus,PanelsTopLeft,FolderOpen,Receipt,Files,MessageSquare,PanelLeftClose,PanelLeftOpen,Command,Package,ChevronRight,LayoutDashboard,ArrowDownLeft,ArrowUpRight,ArrowRight} from 'lucide-react';
 import {useState,useEffect,FormEvent} from 'react';
 import Docs from './docs';
 import {Example,projects} from './showcase';
+import WorkspacePattern from '../components/workspace-pattern';
+import '../components/studio-workspace.css';
 type Order={id:string,name:string,brief:string,service:string,status:string,amount:number|null,link:string|null,delivery:string|null,revision:string|null,created:number};
 type Msg={id:number,role:string,body:string};
 const services=['Minecraft-плагин','Сборка Minecraft','Discord-бот','Другой проект'];
@@ -17,12 +19,13 @@ export default function Home(){
  const t=(ru:string,en:string)=>lang==='en'?en:ru;
  const howItWorks=info&&<div className="profileoverlay" onClick={()=>I(false)}><section className="docmodal" onClick={e=>e.stopPropagation()}><button className="docclose" onClick={()=>I(false)}>Закрыть</button><Docs/></section></div>;
  const [avatar,setAvatar]=useState(''),[avatarDraft,setAvatarDraft]=useState(''),[title,setTitle]=useState('');
- const [wallet,setWallet]=useState<{balance:number,history:any[],clients:any[],canCredit:boolean}>({balance:0,history:[],clients:[],canCredit:false});
+ const [wallet,setWallet]=useState<{recipient:string,balance:number,history:{id:string,amount:number,note:string,created:number}[],clients:{id:string,name:string}[],canCredit:boolean,canDebit:boolean}>({recipient:'',balance:0,history:[],clients:[],canCredit:false,canDebit:false});
+ const [walletMode,setWalletMode]=useState<'overview'|'credit'|'debit'>('overview');
  const [accountOpen,setAccountOpen]=useState(false),[profileOpen,setProfileOpen]=useState(false);
  const [section,setSection]=useState('orders'),[collapsed,setCollapsed]=useState(false);
  const paidOrders=orders.filter(o=>o.amount&&o.status!=='На оценке');
  const deliveredOrders=orders.filter(o=>o.delivery);
- function navigate(target:string){setSection(target);if(target==='wallet')void run(async()=>setWallet(await api('wallet')));if(target==='new'){go('services')}else{void run(list)}}
+ function navigate(target:string){setSection(target);if(target==='new'){go('services')}else{void run(async()=>{await list();if(target==='wallet'||target==='admin'){setWalletMode('overview');setWallet(await api('wallet'))}})}}
  const statuses=['На оценке','Ожидает оплаты','В работе','На проверке','Завершён','Закрыт'];
  const filtered=orders.filter(o=>(status==='Все статусы'||o.status===status)&&(o.name+' '+o.service+' '+o.brief).toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()));
  function saveDraft(value:typeof draft){A(value);localStorage.setItem('ks-draft-'+workspace,JSON.stringify(value))}
@@ -30,9 +33,9 @@ export default function Home(){
  function applyExample(i:number){let p=projects[i];X(false);V(p.service);saveDraft({service:p.service,name:'',brief:p.brief});go('brief')}
  const auth=['login','register','issued'].includes(screen);
  function go(s:string){E('');S(s)}
- async function list(){const d=await api('list');N(d.name);M(d.manager);setAvatar(d.avatar||'');setTitle(d.title||'');O(d.orders);W(d.workspace);let value={name:'',brief:'',service:services[0]};try{value=JSON.parse(localStorage.getItem('ks-draft-'+d.workspace)||'null')||value}catch{}A(value);go('orders')}
+ async function list(initial=false){const d=await api('list');N(d.name);M(d.manager);setAvatar(d.avatar||'');setTitle(d.title||'');O(d.orders);W(d.workspace);let value={name:'',brief:'',service:services[0]};try{value=JSON.parse(localStorage.getItem('ks-draft-'+d.workspace)||'null')||value}catch{}A(value);if(initial){setSection(d.manager?'admin':'orders');if(d.manager)setWallet(await api('wallet'))}go('orders')}
  async function detail(id:string){const d=await api('detail',{id});D(d.order);C(d.messages);setSection('orders');O(rows=>rows.some(o=>o.id===d.order.id)?rows.map(o=>o.id===d.order.id?d.order:o):[d.order,...rows]);go('detail')}
- useEffect(()=>{if(/^\/auth\/?$/.test(location.pathname)){go('login');return}list().catch(()=>go('login'));},[]);
+ useEffect(()=>{if(/^\/auth\/?$/.test(location.pathname)){go(new URLSearchParams(location.search).has('register')?'register':'login');return}if(location.pathname!=='/'){go('notfound');return}list(true).catch(()=>go('login'));},[]);
  useEffect(()=>{if(screen!=='detail'||!order)return;let active=true;const refresh=setInterval(async()=>{try{const d=await api('detail',{id:order.id});if(active){D(d.order);C(d.messages)}}catch{}},4000);return()=>{active=false;clearInterval(refresh)}},[screen,order?.id]);
  async function run(fn:()=>Promise<void>){if(busy)return;B(true);E('');try{await fn()}catch(e){E((e as Error).message)}finally{B(false)}}
  function form(e:FormEvent<HTMLFormElement>,fn:(values:Record<string,string>)=>Promise<void>){e.preventDefault();const values=Object.fromEntries(new FormData(e.currentTarget)) as Record<string,string>;void run(()=>fn(values))}
@@ -42,21 +45,70 @@ export default function Home(){
  const sample=example&&<Example index={featured} close={()=>X(false)} choose={()=>applyExample(featured)}/>;
  const err=error&&<p role="alert" className="err">{error}</p>;
  if(screen==='loading')return <main className="sessionloading">Загрузка кабинета…</main>;
+ if(screen==='notfound')return <main className="shell"><section className="left"><header>{brand}</header><section className="auth"><div className="tag">KernelStudios.cc / 404</div><h1>Страница не найдена</h1><p>Такой страницы в студии нет. Проверьте адрес или вернитесь в кабинет.</p><div className="actions"><a className="notfound-link" href="/">На главную</a><a className="notfound-secondary" href="/auth/">Войти по ключу</a></div></section>{footer}</section><aside className="art" aria-hidden="true"><div className="picture"/></aside>{howItWorks}</main>;
  if(auth)return <main className="shell"><section className="left"><header>{brand}<select className="locale" aria-label="Язык экрана входа" value={lang} onChange={e=>{L(e.target.value);localStorage.setItem('ks-auth-language',e.target.value)}}><option value="ru">Русский</option><option value="en">English</option></select></header>
  <section className="auth"><div className="tag"><b>✳</b><i>◈</i><em>✦</em>{t('Minecraft, Discord и разработка','Minecraft, Discord and development')}</div>
  <h1>{screen==='login'?t('Вход по ключу','Sign in with your key'):screen==='register'?t('Регистрация','Create an account'):t('Ваш ключ доступа','Your access key')}</h1>
  <p>{screen==='login'?t('Личный кабинет заказчика','Your studio workspace'):screen==='register'?t('Создайте кабинет для заказа разработки.','Create a workspace to order development.'):t('Сохраните ключ для следующих входов.','Save this key for your next sign-in.')}</p>
- {screen==='login'?<><form className="inline" onSubmit={e=>form(e,async v=>{await api('login',v);K('');await list()})}><input name="key" value={entry} onChange={e=>setEntry(e.target.value)} type="password" aria-label={t('Ключ доступа','Access key')} placeholder="ks_live_…" required autoComplete="current-password"/><button disabled={busy||!entry.trim()}>{t('Войти','Sign in')}</button></form><button className="switch" onClick={()=>go('register')}>{t('Создать аккаунт','Create an account')}</button></>:screen==='register'?<><form className="inline" onSubmit={e=>form(e,async v=>{const d=await api('register',v);K(d.key);Y(false);go('issued')})}><input name="name" placeholder={t('Ваше имя или ник','Your name or nickname')} aria-label={t('Ваше имя','Your name')} maxLength={60} required/><button disabled={busy}>{t('Создать','Create')}</button></form><button className="switch" onClick={()=>go('login')}>{t('У меня есть ключ','I have a key')}</button></>:<><code>{key}</code><div className="actions"><button onClick={()=>run(async()=>{await navigator.clipboard.writeText(key);Y(true)})}>{copied?t('Скопировано','Copied'):t('Скопировать','Copy')}</button><button onClick={()=>run(list)}>{t('В кабинет','Open workspace')}</button></div></>}{err}</section><footer><button className="link" onClick={()=>I(true)}>{t('Как работает студия','How it works')}</button><small>© 2026 KernelStudios.cc</small></footer></section>
+ {screen==='login'?<><form className="inline" onSubmit={e=>form(e,async v=>{await api('login',v);K('');await list(true)})}><input name="key" value={entry} onChange={e=>setEntry(e.target.value)} type="password" aria-label={t('Ключ доступа','Access key')} placeholder="ks_live_…" required autoComplete="current-password"/><button disabled={busy||!entry.trim()}>{t('Войти','Sign in')}</button></form><button className="switch" onClick={()=>go('register')}>{t('Создать аккаунт','Create an account')}</button></>:screen==='register'?<><form className="inline" onSubmit={e=>form(e,async v=>{const d=await api('register',v);K(d.key);Y(false);go('issued')})}><input name="name" placeholder={t('Ваше имя или ник','Your name or nickname')} aria-label={t('Ваше имя','Your name')} maxLength={60} required/><button disabled={busy}>{t('Создать','Create')}</button></form><button className="switch" onClick={()=>go('login')}>{t('У меня есть ключ','I have a key')}</button></>:<><code>{key}</code><div className="actions"><button onClick={()=>run(async()=>{await navigator.clipboard.writeText(key);Y(true)})}>{copied?t('Скопировано','Copied'):t('Скопировать','Copy')}</button><button onClick={()=>run(()=>list(true))}>{t('В кабинет','Open workspace')}</button></div></>}{err}</section><footer><button className="link" onClick={()=>I(true)}>{t('Как работает студия','How it works')}</button><small>© 2026 KernelStudios.cc</small></footer></section>
  <aside className={'art '+(paused?'paused':'')} aria-label={t('Анимированная пиксельная панель','Animated pixel panel')}><div className="picture"/><button className="orb" onClick={()=>P(!paused)} aria-label={paused?t('Включить анимацию','Play animation'):t('Приостановить анимацию','Pause animation')} aria-pressed={paused}>{paused?'▶':<><b/><b/></>}</button></aside>{howItWorks}</main>;
  return <main className={'workspace '+(collapsed?'compact':'')}>
  <aside className="sidebar"><div className="sidebrand">{brand}<button className="iconbtn" aria-label="Свернуть меню" onClick={()=>setCollapsed(true)}><PanelLeftClose size={16}/></button></div>
  <button className="searchnav" onClick={()=>{navigate('orders');setTimeout(()=>document.querySelector<HTMLInputElement>('[aria-label="Поиск по заказам"]')?.focus(),100)}}><Search size={17}/>Поиск заказов</button>
- <nav>{[{id:'new',label:'Новый заказ',icon:Plus},{id:'orders',label:'Все заказы',icon:PanelsTopLeft},{id:'invoices',label:'Счета',icon:Receipt},{id:'files',label:'Файлы проектов',icon:Files},{id:'wallet',label:'Баланс',icon:Receipt},{id:'history',label:'История',icon:FolderOpen},{id:'docs',label:'Справка',icon:MessageSquare}].filter(item=>!manager||item.id!=='new').map(item=><button key={item.id} className={(section===item.id?'selected':'')} onClick={()=>navigate(item.id)}><item.icon size={17}/>{item.label}</button>)}</nav>
+ <nav>{[{id:'admin',label:'Админка',icon:LayoutDashboard},{id:'new',label:'Новый заказ',icon:Plus},{id:'orders',label:'Все заказы',icon:PanelsTopLeft},{id:'invoices',label:'Счета',icon:Receipt},{id:'files',label:'Файлы проектов',icon:Files},{id:'wallet',label:'Баланс',icon:Receipt},{id:'history',label:'История',icon:FolderOpen},{id:'docs',label:'Справка',icon:MessageSquare}].filter(item=>item.id==='admin'?manager:!manager||item.id!=='new').map(item=><button key={item.id} className={(section===item.id?'selected':'')} onClick={()=>navigate(item.id)}><item.icon size={17}/>{item.label}</button>)}</nav>
  <div className="sidecaption">Проекты <small>{orders.length}</small></div><div className="sideprojects">{orders.slice(0,8).map(o=><button key={o.id} onClick={()=>{setSection('orders');void run(()=>detail(o.id))}}><FolderOpen size={15}/><span>{o.name}</span></button>)}</div>
  <div className="sidebottom"><button onClick={()=>I(true)}><MessageSquare size={16}/>Как работает студия</button><small>© 2026 KernelStudios.cc</small></div></aside>
- <section className="workpanel"><header><div className="worktitle">{collapsed&&<button className="iconbtn" aria-label="Открыть меню" onClick={()=>setCollapsed(false)}><PanelLeftOpen size={18}/></button>}<Command size={17}/><span>{screen==='services'?'Новый заказ':screen==='brief'?'Описание проекта':screen==='detail'?'Проект':section==='invoices'?'Счета':section==='files'?'Файлы проектов':section==='wallet'?'Баланс':section==='docs'?'Документация':section==='history'?'История':'Все заказы'}</span></div><div className="account"><button className="accounttrigger" aria-label="Меню аккаунта" aria-expanded={accountOpen} onClick={()=>setAccountOpen(!accountOpen)}><span className="avatar">{avatar?<img src={avatar} alt=""/>:name.slice(0,2).toUpperCase()}</span><span>{name}<small>{title||(manager?'Администратор':'Кабинет клиента')}</small></span></button>{accountOpen&&<div className="accountmenu"><strong>{name}</strong><small>{manager?'Менеджер':'Клиент студии'}</small><button onClick={()=>{setAvatarDraft(avatar);setProfileOpen(true);setAccountOpen(false)}}>Профиль</button><button onClick={()=>{navigate('history');setAccountOpen(false)}}>История заказов</button><button onClick={()=>{navigate('docs');setAccountOpen(false)}}>Справка</button></div>}</div></header>
+ <section className="workpanel"><WorkspacePattern/><header><div className="worktitle">{collapsed&&<button className="iconbtn" aria-label="Открыть меню" onClick={()=>setCollapsed(false)}><PanelLeftOpen size={18}/></button>}<Command size={17}/><span>{screen==='services'?'Новый заказ':screen==='brief'?'Описание проекта':screen==='detail'?'Проект':section==='admin'?'Админка':section==='invoices'?'Счета':section==='files'?'Файлы проектов':section==='wallet'?'Баланс':section==='docs'?'Документация':section==='history'?'История':'Все заказы'}</span></div><div className="account"><button className="accounttrigger" aria-label="Меню аккаунта" aria-expanded={accountOpen} onClick={()=>setAccountOpen(!accountOpen)}><span className="avatar">{avatar?<img src={avatar} alt=""/>:name.slice(0,2).toUpperCase()}</span><span>{name}<small>{title||(manager?'Администратор':'Кабинет клиента')}</small></span></button>{accountOpen&&<div className="accountmenu"><strong>{name}</strong><small>{manager?'Менеджер':'Клиент студии'}</small><button onClick={()=>{setAvatarDraft(avatar);setProfileOpen(true);setAccountOpen(false)}}>Профиль</button><button onClick={()=>{navigate('history');setAccountOpen(false)}}>История заказов</button><button onClick={()=>{navigate('docs');setAccountOpen(false)}}>Справка</button></div>}</div></header>
  <article>{screen!=='orders'&&<button className="back" onClick={()=>run(list)}>Все заказы</button>}
- {screen==='orders'&&section==='wallet'&&<><h1>Баланс</h1><div className="walletbalance">{wallet.balance.toLocaleString('ru-RU')} ₽</div>{wallet.canCredit&&<form className="card stack" onSubmit={e=>form(e,async v=>{await api('credit',{...v,requestId:crypto.randomUUID()});setWallet(await api('wallet'))})}><h2>Начислить клиенту</h2><label>Получатель<select name="recipient" required>{wallet.clients.map(c=><option key={c.id} value={c.id}>{c.name} · {c.id.slice(0,8)}</option>)}</select></label><label>Сумма, ₽<input name="amount" type="number" min="1" max="1000000" required/></label><label>Комментарий<input name="note" maxLength={300} required/></label><button disabled={busy}>Начислить</button></form>}<h2>История начислений</h2>{wallet.history.length?wallet.history.map(h=><div className="historyrow" key={h.id}><span>{h.note}</span><span>{new Date(h.created).toLocaleDateString('ru-RU')}</span><strong>+{h.amount} ₽</strong></div>):<p>Начислений пока нет.</p>}</>}
+  {screen==='orders'&&section==='admin'&&manager&&<section className="admin-home">
+    <div className="admin-intro"><small>УПРАВЛЕНИЕ СТУДИЕЙ</small><h1>Обзор работы</h1><p>Заявки, счета и операции с балансом — в одном месте.</p></div>
+    <div className="admin-stats">{[
+      ['Все заявки',orders.length,'orders'],['На оценке',orders.filter(o=>o.status==='На оценке').length,'orders'],
+      ['Ожидают оплаты',orders.filter(o=>o.status==='Ожидает оплаты').length,'invoices'],
+      ['В работе',orders.filter(o=>o.status==='В работе').length,'orders'],
+    ].map(([label,count,target])=><button key={String(label)} onClick={()=>navigate(String(target))}><small>{label}</small><strong>{count}</strong><ChevronRight size={17}/></button>)}</div>
+    <div className="admin-quick">
+      <button onClick={()=>navigate('orders')}><PanelsTopLeft size={20}/><span><strong>Заявки</strong><small>Список, чат и статусы</small></span><ArrowUpRight size={18}/></button>
+      <button onClick={()=>navigate('wallet')}><Receipt size={20}/><span><strong>Баланс пользователей</strong><small>Проверка и списание{wallet.canCredit?' · начисления':''}</small></span><ArrowUpRight size={18}/></button>
+      <button onClick={()=>navigate('invoices')}><Files size={20}/><span><strong>Счета</strong><small>Контроль оплаты</small></span><ArrowUpRight size={18}/></button>
+    </div>
+    <div className="admin-recent"><div className="heading"><h2>Последние заявки</h2><button onClick={()=>navigate('orders')}>Все заявки <ArrowRight size={16}/></button></div>
+      {orders.slice(0,5).map(o=><button key={o.id} onClick={()=>run(()=>detail(o.id))}><span><strong>{o.name}</strong><small>{o.service}</small></span><span className="pill">{o.status}</span><ChevronRight size={16}/></button>)}
+      {!orders.length&&<p>Новые заявки появятся здесь.</p>}
+    </div>
+  </section>}
+  {screen==='orders'&&section==='wallet'&&<section className="wallet-page">
+    <div className="wallet-heading"><small>КОШЕЛЁК / ОПЕРАЦИИ</small><h1>{manager?'Управление балансом':'Мой баланс'}</h1><p>{manager?'Проверяйте остаток и управляйте средствами выбранного пользователя.':'История всех операций по вашему счёту.'}</p></div>
+    <div className="wallet-board">
+      <div className="wallet-overview">
+        {manager&&<label>Пользователь
+          <select aria-label="Пользователь для проверки баланса" value={wallet.recipient} onChange={e=>void run(async()=>{setWalletMode('overview');setWallet(await api('wallet',{recipient:e.target.value}))})}>
+            {wallet.clients.map(c=><option key={c.id} value={c.id}>{c.name} · {c.id.slice(0,8)}</option>)}
+          </select>
+        </label>}
+        <div><small>Доступный баланс</small><strong>{wallet.balance.toLocaleString('ru-RU')} <span>₽</span></strong></div>
+      </div>
+      {manager&&<div className="wallet-tabs" role="group" aria-label="Действие с балансом">
+        <button type="button" aria-pressed={walletMode==='overview'} onClick={()=>setWalletMode('overview')}>История</button>
+        {wallet.canCredit&&<button type="button" aria-pressed={walletMode==='credit'} onClick={()=>setWalletMode('credit')}><ArrowDownLeft size={17}/> Начислить</button>}
+        {wallet.canDebit&&<button type="button" aria-pressed={walletMode==='debit'} onClick={()=>setWalletMode('debit')}><ArrowUpRight size={17}/> Списать</button>}
+      </div>}
+      {walletMode==='credit'&&wallet.canCredit&&<form className="wallet-action" onSubmit={e=>form(e,async v=>{const recipient=wallet.recipient;await api('credit',{...v,recipient,requestId:crypto.randomUUID()});setWallet(await api('wallet',{recipient}));setWalletMode('overview')})}>
+        <h2>Начисление</h2><p>Средства поступят выбранному пользователю после подтверждения.</p>
+        <div className="wallet-fields"><label>Сумма, ₽<input name="amount" type="number" min="1" max="1000000" required/></label><label>Комментарий<input name="note" maxLength={300} required/></label></div>
+        <button className="primary" disabled={busy||!wallet.recipient}>Начислить баланс</button>
+      </form>}
+      {walletMode==='debit'&&wallet.canDebit&&<form className="wallet-action" onSubmit={e=>form(e,async v=>{const recipient=wallet.recipient;await api('debit',{...v,recipient,requestId:crypto.randomUUID()});setWallet(await api('wallet',{recipient}));setWalletMode('overview')})}>
+        <h2>Списание</h2><p>Нельзя списать больше, чем есть на балансе. Операция останется в истории.</p>
+        <div className="wallet-fields"><label>Сумма, ₽<input name="amount" type="number" min="1" max="1000000" maxLength={7} required/></label><label>Причина списания<input name="note" maxLength={300} required/></label></div>
+        <button className="primary" disabled={busy||!wallet.recipient||wallet.balance<1}>Списать средства</button>
+      </form>}
+      {(!manager||walletMode==='overview')&&<div className="wallet-ledger">
+        <h2>История операций <small>{wallet.history.length}</small></h2>
+        {wallet.history.length?wallet.history.map(h=><div className="wallet-transaction" key={h.id}><span className={h.amount>0?'incoming':'outgoing'}>{h.amount>0?<ArrowDownLeft size={18}/>:<ArrowUpRight size={18}/>}</span><span><strong>{h.note}</strong><small>{new Date(h.created).toLocaleString('ru-RU')}</small></span><b className={h.amount>0?'positive':''}>{h.amount>0?'+':''}{h.amount.toLocaleString('ru-RU')} ₽</b></div>):<div className="wallet-empty">Операций пока нет. Здесь появятся начисления и списания.</div>}
+      </div>}
+    </div>
+  </section>}
  {screen==='orders'&&section==='history'&&<><h1>История заказов</h1><p>Проекты и их текущие этапы.</p><div className="historyhead"><span>Проект</span><span>Создан</span><span>Статус</span></div>{orders.map(o=><button className="historyrow" key={o.id} onClick={()=>run(()=>detail(o.id))}><strong>{o.name}</strong><span>{new Date(o.created).toLocaleDateString('ru-RU')}</span><span>{o.status}</span></button>)}{!orders.length&&<div className="empty">История появится после первого заказа.</div>}</>}
  {screen==='orders'&&section==='docs'&&<Docs/>}
  {screen==='orders'&&section==='invoices' &&<><div className="heading"><div><small>Оплата разработки</small><h1>Счета</h1></div></div><div className="ledger">{paidOrders.length?paidOrders.map(o=><button className="row" key={o.id} onClick={()=>run(()=>detail(o.id))}><span><strong>{o.name}</strong><small>{o.service}</small></span><span><strong>{o.amount?.toLocaleString('ru-RU')} ₽</strong><small>{o.status==='Ожидает оплаты'?'Ожидает оплаты':'Оплачен'}</small></span><ChevronRight size={16}/></button>):<div className="empty"><Receipt/><h2>Счетов пока нет</h2><p>Здесь появится счёт после оценки проекта.</p></div>}</div></>}

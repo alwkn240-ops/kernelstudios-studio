@@ -1,0 +1,13 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "kernelstudios-studio",
+  "main": "./worker/static.ts",
+  "compatibility_date": "2026-12-08",
+  "workers_dev": true,
+  "preview_urls": false,
+  "assets": {
+    "directory": "./site-dist",
+    "binding": "ASSETS",
+    "run_worker_first": true
+  }
+}

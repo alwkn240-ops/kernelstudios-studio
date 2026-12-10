@@ -9,7 +9,7 @@ function fail(error:string,status=400){return Response.json({error},{status})}
 function session(data:object,key:string,req:Request){const r=Response.json(data);r.headers.set('Set-Cookie','ks_session_v2='+key+'; Path=/; HttpOnly; SameSite='+(req.url.startsWith('https:')?'None':'Lax')+'; Max-Age='+(key?2592000:0)+(req.url.startsWith('https:')?'; Secure; Partitioned':''));return r}
 export async function POST(req:Request){
  const origin=req.headers.get('origin');
- if(origin && origin!==new URL(req.url).origin && origin!=='https://studio.sonicwave.fun' && origin!=='http://localhost:5174' && origin!=='http://127.0.0.1:5174')return fail('Источник запроса отклонён',403);
+ if(origin && origin!==new URL(req.url).origin && origin!=='https://studio.sonicwave.fun' && origin!=='https://kernelstudios-studio.kernelstudioscc.workers.dev' && origin!=='http://localhost:5174' && origin!=='http://127.0.0.1:5174')return fail('Источник запроса отклонён',403);
  if(!req.headers.get('content-type')?.startsWith('application/json'))return fail('Требуется JSON');
  const p=await req.json() as Record<string,any>,db=getDb();
  if(p.action==='register'){
@@ -32,19 +32,43 @@ export async function POST(req:Request){
  if(p.action==='login')return session({name:user.name,manager},key,req);
  const canCredit=!!env.ADMIN_BTC_DIGEST && owner===env.ADMIN_BTC_DIGEST;
  if(p.action==='wallet'){
- const balance=(await db.select({value:sql<number>`coalesce(sum(${credits.amount}),0)`}).from(credits).where(eq(credits.recipient,owner)))[0].value;
- const history=await db.select().from(credits).where(eq(credits.recipient,owner)).orderBy(desc(credits.created));
- const clients=canCredit?await db.select({id:accounts.digest,name:accounts.name}).from(accounts):[];
- return Response.json({balance,history,clients,canCredit});
+ if(p.recipient && !manager)return fail('Недостаточно прав',403);
+ const recipient=manager&&p.recipient?clean(p.recipient,64):owner;
+ if(!/^[a-f0-9]{64}$/.test(recipient)||!(await db.select({id:accounts.digest}).from(accounts).where(eq(accounts.digest,recipient)))[0])return fail('Аккаунт не найден',404);
+ const balance=(await db.select({value:sql<number>`coalesce(sum(${credits.amount}),0)`}).from(credits).where(eq(credits.recipient,recipient)))[0].value;
+ const history=await db.select().from(credits).where(eq(credits.recipient,recipient)).orderBy(desc(credits.created));
+ const clients=manager?await db.select({id:accounts.digest,name:accounts.name}).from(accounts).orderBy(accounts.name):[];
+ return Response.json({recipient,balance,history,clients,canCredit,canDebit:manager});
  }
- if(p.action==='credit'){
- if(!canCredit)return fail('Начисления доступны btcreseller',403);
+ if(p.action==='credit'||p.action==='debit'){
+ const debit=p.action==='debit';
+ if(debit?!manager:!canCredit)return fail(debit?'Списание доступно только менеджерам':'Начисления доступны btcreseller',403);
  const id=clean(p.requestId,64),recipient=clean(p.recipient,64),amount=Number(p.amount),note=clean(p.note,300);
  if(!/^[a-f0-9-]{36}$/.test(id)||!Number.isSafeInteger(amount)||amount<1||amount>1000000||!note)return fail('Проверьте сумму и комментарий');
  if(!(await db.select().from(accounts).where(eq(accounts.digest,recipient)))[0])return fail('Аккаунт не найден',404);
+ const signedAmount=debit?-amount:amount;
  const previous=(await db.select().from(credits).where(eq(credits.id,id)))[0];
- if(previous&&(previous.actor!==owner||previous.recipient!==recipient||previous.amount!==amount||previous.note!==note))return fail('Повтор запроса с другими данными',409);
- await db.insert(credits).values({id,recipient,amount,note,actor:owner,created:Date.now()}).onConflictDoNothing();
+ if(previous)return previous.actor===owner&&previous.recipient===recipient&&previous.amount===signedAmount&&previous.note===note
+   ?Response.json({}):fail('Повтор запроса с другими данными',409);
+ if(debit){
+   // The balance check and insertion happen in one SQLite write statement;
+   // concurrent managers cannot both spend the same remaining funds.
+   const result=await env.DB!.prepare(
+     'INSERT INTO credits (id,recipient,actor,amount,note,created) '+
+     'SELECT ?,?,?,?,?,? WHERE (SELECT coalesce(sum(amount),0) FROM credits WHERE recipient=?) >= ? '+
+     'ON CONFLICT(id) DO NOTHING'
+   ).bind(id,recipient,owner,signedAmount,note,Date.now(),recipient,amount).run();
+   if(!result.meta.changes){
+     const existing=(await db.select().from(credits).where(eq(credits.id,id)))[0];
+     if(existing)return existing.actor===owner&&existing.recipient===recipient&&existing.amount===signedAmount&&existing.note===note
+       ?Response.json({}):fail('Повтор запроса с другими данными',409);
+     return fail('Недостаточно средств на балансе',409);
+   }
+ }else{
+   await db.insert(credits).values({id,recipient,amount:signedAmount,note,actor:owner,created:Date.now()}).onConflictDoNothing();
+   const inserted=(await db.select().from(credits).where(eq(credits.id,id)))[0];
+   if(inserted.actor!==owner||inserted.recipient!==recipient||inserted.amount!==signedAmount||inserted.note!==note)return fail('Повтор запроса с другими данными',409);
+ }
  return Response.json({});
  }
  if(p.action==='profile'){
