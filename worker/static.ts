@@ -6,7 +6,8 @@ export default {
     if (request.method !== "GET" && request.method !== "HEAD") {
       return new Response("Method not allowed", { status: 405 });
     }
-    const known = path === "/" || path === "/auth" || path === "/auth/" ||
+    const known = path === "/" || path === "/auth" || path === "/auth/" || path === "/aeza/" ||
+      /^\/legal\/(privacy|rules|offer)\/$/.test(path) ||
       path === "/favicon.svg" || path === "/reference.webp" || path.startsWith("/assets/");
     if (!known) {
       const response = await env.ASSETS.fetch(new Request(new URL("/404.html", request.url)));
@@ -20,7 +21,7 @@ export default {
       return new Response("Not found", { status: 404, headers: { "Content-Type": "text/plain", "Cache-Control": "no-store" } });
     }
     const headers = new Headers(response.headers);
-    if (path === "/" || path.startsWith("/auth") || path.startsWith("/assets/")) {
+    if (path === "/" || path.startsWith("/auth") || path === "/aeza/" || path.startsWith("/legal/") || path.startsWith("/assets/")) {
       headers.set("Cache-Control", "no-store");
     }
     return new Response(request.method === "HEAD" ? null : response.body, {

@@ -1,0 +1,30 @@
+/* Private visual mode, gated by the server-side btcreseller capability. */
+.workspace.aeza-theme{--console-bg:#101b30;--console-side:#0b1425;--console-text:#f3f7ff;--console-muted:#99abc7;--console-accent:#578efc;background:#0b1425;color:var(--console-text)}
+.aeza-theme .sidebar{background:#0b1425}
+.aeza-theme .sidebar nav,.aeza-theme .searchnav{background:#14223a;border:1px solid #233958}
+.aeza-theme .sidebar nav button.selected{background:#274774;color:#fff}
+.aeza-theme .sidebar nav button.selected svg{color:#8cb8ff}
+.aeza-theme .workpanel{background:radial-gradient(circle at 90% 0%,#1b355a 0%,transparent 40%),#101b30;border:1px solid #294260;border-radius:20px}
+.aeza-theme .workpanel>header{border-bottom:1px solid #29405e}
+.aeza-theme .workpanel .card,.aeza-theme .workpanel .metrics div,.aeza-theme .accountmenu,.aeza-theme .docsgrid details,.aeza-theme .wallet-board,.aeza-theme .admin-stats button,.aeza-theme .admin-quick button,.aeza-theme .admin-recent{background:#172945;border-color:#304867;border-radius:16px}
+.aeza-theme .workpanel .primary,.aeza-theme .workpanel .pay{background:#4983ee;color:#fff;border-color:#6a9bfa}
+.aeza-theme .workpanel .primary:hover,.aeza-theme .workpanel .pay:hover{background:#6398fa}
+.aeza-theme .workpanel .msg,.aeza-theme .workpanel input,.aeza-theme .workpanel textarea,.aeza-theme .workpanel select{background:#12233c;border-color:#355071;color:#fff}
+.aeza-theme .workpanel .msg.own{background:#25436c}
+.aeza-theme .workpanel .pill{background:#244670;border-color:#356093;color:#dbeaff}
+.aeza-theme .workpanel .stages .done{border-color:#679dfb;color:#dceaff}
+.aeza-theme .workpanel>.studio-pattern{opacity:.3}
+.aeza-theme .brand span{color:#89aeef}
+.aeza-theme .workfooter{border-color:#29405e}
+.theme-switch{display:block;padding:10px 16px;color:#a7c5ff;text-decoration:none;font-size:14px}.theme-switch:hover{color:#fff}
+.shell.aeza-auth{width:100%;max-width:none;grid-template-columns:minmax(0,1fr);padding:28px;gap:0;background:radial-gradient(circle at 75% 20%,#194377 0%,transparent 38%),radial-gradient(circle at 25% 80%,#14294b 0%,transparent 45%),#091525;min-height:100svh;color:#f3f7ff}
+.aeza-auth .left{width:min(520px,100%);margin:auto;min-height:calc(100svh - 56px);padding:0}
+.aeza-auth .left>header{padding:9px 0}.aeza-auth .brand{font-size:21px;font-weight:650}.aeza-auth .brand span{color:#85adf5}
+.aeza-auth .auth{margin:auto 0;background:#12243dbf;border:1px solid #3c5f8a;box-shadow:0 20px 90px #0007;border-radius:24px;padding:38px;max-width:none}
+.aeza-auth .auth h1{font-size:40px;margin:22px 0 10px}.aeza-auth .auth p{color:#9db4d4;margin-bottom:28px}
+.aeza-auth .tag{background:#1c3861;border-color:#345e97;color:#c8ddff}
+.aeza-auth .inline{border-color:#416185;background:#0d1e35;max-width:none}
+.aeza-auth .inline button{background:#4d88f2;border-color:#78a8fc}.aeza-auth .inline button:hover{background:#6a9cf7}
+.aeza-auth .art{display:none}.aeza-auth .locale{background:#1b3455;border-color:#355779;color:#fff}
+.aeza-auth .left footer{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;padding:20px 0}
+@media(max-width:600px){.shell.aeza-auth{padding:16px}.aeza-auth .left{min-height:calc(100svh - 32px)}.aeza-auth .auth{padding:24px}.aeza-auth .auth h1{font-size:34px}}

@@ -19,7 +19,7 @@ for (const [index, match] of keys.entries()) {
     body: JSON.stringify({ action: "list" }),
   });
   const user = await list.json();
-  if (!list.ok || !user.manager || user.name !== (index === 0 ? "btcreseller" : "Новый специалист")) {
+  if (!list.ok || !user.manager || user.aezaTheme !== (index === 0) || user.name !== (index === 0 ? "btcreseller" : "Новый специалист")) {
     throw Error(`${match[1]} session/role mismatch: ${list.status}`);
   }
   const wallet = await fetch(api, {

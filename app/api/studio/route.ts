@@ -4,6 +4,11 @@ import {accounts,orders,messages,credits} from '../../../db/schema';
 import {adminAccounts} from '../../../lib/admin-accounts';
 import {env} from 'cloudflare:workers';
 const clean=(x:unknown,max:number)=>typeof x==='string'?x.trim().slice(0,max):'';
+function validIp(value:string){
+  const groups=value.split('.');
+  if(groups.length===4)return groups.every(g=>/^(0|[1-9]\d{0,2})$/.test(g)&&Number(g)<=255);
+  try{return !!value.includes(':')&&new URL(`http://[${value}]/`).hostname.startsWith('[')}catch{return false}
+}
 async function digest(key:string){return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(key))),v=>v.toString(16).padStart(2,'0')).join('')}
 function fail(error:string,status=400){return Response.json({error},{status})}
 function session(data:object,key:string,req:Request){const r=Response.json(data);r.headers.set('Set-Cookie','ks_session_v2='+key+'; Path=/; HttpOnly; SameSite='+(req.url.startsWith('https:')?'None':'Lax')+'; Max-Age='+(key?2592000:0)+(req.url.startsWith('https:')?'; Secure; Partitioned':''));return r}
@@ -78,11 +83,13 @@ export async function POST(req:Request){
 
  await db.update(accounts).set({name,avatar}).where(eq(accounts.digest,owner));return Response.json({name,avatar});
  }
- if(p.action==='list'){const rows=await db.select().from(orders).where(manager?undefined:eq(orders.owner,owner)).orderBy(desc(orders.created));return Response.json({name:user.name,manager,avatar:user.avatar,title:user.title,canCredit,workspace:owner.slice(0,24),orders:rows.map(({owner,...order})=>order)})}
- if(p.action==='create'){
- const brief=clean(p.brief,8000),name=clean(p.name,100),service=clean(p.service,50);
- if(!name||!brief||!['Minecraft-плагин','Сборка Minecraft','Discord-бот','Другой проект'].includes(service))return fail('Заполните бриф');
- const id=crypto.randomUUID();await db.insert(orders).values({id,owner,name,service,brief,status:'На оценке',created:Date.now()});return Response.json({id})
+  if(p.action==='list'){const rows=await db.select().from(orders).where(manager?undefined:eq(orders.owner,owner)).orderBy(desc(orders.created));return Response.json({name:user.name,manager,avatar:user.avatar,title:user.title,canCredit,aezaTheme:canCredit,workspace:owner.slice(0,24),orders:rows.map(({owner,...order})=>order)})}
+  if(p.action==='create'){
+  const brief=clean(p.brief,8000),name=clean(p.name,100),service=clean(p.service,50),contactEmail=clean(p.contactEmail,254).toLowerCase(),deliveryIp=clean(p.deliveryIp,45);
+  if(!name||!brief||!['Minecraft-плагин','Сборка Minecraft','Discord-бот','Другой проект'].includes(service))return fail('Заполните бриф');
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactEmail))return fail('Укажите корректный e-mail');
+  if(!validIp(deliveryIp))return fail('Укажите корректный IPv4 или IPv6');
+  const id=crypto.randomUUID();await db.insert(orders).values({id,owner,name,service,brief,contactEmail,deliveryIp,status:'На оценке',created:Date.now()});return Response.json({id})
  }
  const order=(await db.select().from(orders).where(eq(orders.id,clean(p.id,64))))[0];
  if(!order||(!manager&&order.owner!==owner))return fail('Заказ недоступен',404);
